@@ -280,8 +280,8 @@ async function finish(index) {
   finishing = true;
   finishingLocation = index;
   clearTimeout(sendTimer);
+  feedback('');
   go('diary', index);
-  feedback('Сохраняю локацию и награду…');
   try {
     if (sending) await sending;
     if (!account?.code) throw networkError('INVALID_CODE');
@@ -302,10 +302,11 @@ async function finish(index) {
     adopt(result.state);
     finishingLocation = null;
     feedback('');
-    if (tab !== 'diary' || page === index) render();
+    if (tab === 'diary' && page === index && !artifactMode) drawTemplate(false, true);
+    else if (tab !== 'diary') render();
   } catch (error) {
     finishingLocation = null;
-    if (tab === 'diary' && page === index) go('tasks');
+    if (tab === 'diary' && page === index && !artifactMode) go('tasks');
     showFailure(error);
   } finally {
     finishing = false;
