@@ -82,6 +82,8 @@ function warmImages(...urls) {
 }
 function render(){""")
 replace("if(!s.traveler){document.getElementById('view')", "if(!s.traveler){warmImages(SCENES[0]);document.getElementById('view')")
+replace('<button class="primary" onclick="enroll()">Записаться в книгу</button>',
+        '<button class="primary" ${registrationState?\'\':\'disabled\'} onclick="enroll()">Записаться в книгу</button>')
 replace(" const captions=['Открыть дверь'", " warmImages(SCENES[scene + 1] || MAP);\n const captions=['Открыть дверь'")
 replace('class="story-art" src="${SCENES[scene]}"', 'class="story-art" decoding="async" fetchpriority="high" ${sceneImageSizes[scene]} src="${SCENES[scene]}"')
 replace('<div class="map"><img src="${MAP}"', '<div class="map"><img decoding="async" fetchpriority="high" src="${MAP}"')
@@ -124,5 +126,12 @@ for(let start=0;start<words.length;){
 if(!pieces.length)pieces.push('');""")
 replace("leaf.querySelectorAll('.tp-photo,.tp-location').forEach(e=>e.hidden=part>0||!img);", """leaf.querySelectorAll('.tp-photo,.tp-location').forEach(e=>e.hidden=part>0||!img);
 if(part===0&&img){const photo=leaf.querySelector('.tp-art');photo.src=photo.dataset.src;}""")
+replace("let extra=art?", "const previewPending=finishingLocation===page&&!s.items[page]?.code;let extra=previewPending?'':art?")
+replace("hideArrows(leaf,part>0||!img?6:(wide?3:4));",
+        "if(previewPending)leaf.querySelectorAll('.tp-prev,.tp-next').forEach(button=>button.disabled=true);hideArrows(leaf,part>0||!img?6:(wide?3:4));")
 index.write_text(html, encoding="utf-8")
+sync_source = Path(__file__).with_name("sync.preview.js")
+if not sync_source.exists():
+    sync_source = Path(__file__).parent / "web" / "sync.js"
+(site / "sync.js").write_bytes(sync_source.read_bytes())
 print(f"Optimized {changed} WebP files: {before:,} -> {after:,} bytes")
