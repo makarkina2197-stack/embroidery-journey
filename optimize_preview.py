@@ -95,18 +95,28 @@ replace(" legacyRender();document.getElementById", """ if(tab==='diary'){
  }else{
   legacyRender();
  }
- if(tab==='map') warmImages(TEASER);
- else if(tab==='tasks'&&count()<24) warmImages(ART[count()],NEW_PAGES[4]);
+ const nextArtifact=finds.find(find=>find.at===count()+1);
+ if(tab==='map') warmImages(TEASER,finds.find(find=>find.at<=count())?.img);
+ else if(tab==='tasks'&&count()<24) warmImages(ART[count()],NEW_PAGES[4],nextArtifact?.img);
  else warmImages();
  document.getElementById""")
+replace("function drawTemplate(art){artifactMode=art;", "function drawTemplate(art,keepPage=false){artifactMode=art;")
+replace("let d=D[page],available=finds.filter(f=>n>=f.at),found=available.length;",
+        """let d=D[page],available=finds.filter(f=>n>=f.at),found=available.length;
+if(art)warmImages(available[artifactIndex+1]?.img);
+else warmImages(available[0]?.img);""")
+replace("function drawContents(){artifactMode=false;", "function drawContents(){artifactMode=false;warmImages(finds.find(find=>find.at<=count())?.img);")
+replace('let wide=location.length>36;let view=document.getElementById(\'view\');view.innerHTML=',
+        'let wide=location.length>36;let view=document.getElementById(\'view\');if(!keepPage)view.innerHTML=')
 replace('class="tp-art" src="${img}"', 'class="tp-art" decoding="async" fetchpriority="high" data-src="${img}"')
 start = html.index("let leaf=view.querySelector('.template-page'),box=leaf.querySelector('.tp-text');")
 end = html.index("if(extra){if(pieces.length>1)", start)
 replace(html[start:end], """let leaf=view.querySelector('.template-page'),box=leaf.querySelector('.tp-text');
-leaf.style.backgroundImage='none';
-pieces=[];const words=story.split(/(\\s+)/).filter(Boolean);
 function markup(t){return t.split('\\n').map(x=>'<p>'+x+'</p>').join('')}
 function fits(h){box.innerHTML=h;return box.scrollHeight<=box.clientHeight+1}
+if(!keepPage){
+leaf.style.backgroundImage='none';
+pieces=[];const words=story.split(/(\\s+)/).filter(Boolean);
 if(!img)leaf.classList.add('cont');
 for(let start=0;start<words.length;){
  const chunk=end=>{
@@ -123,12 +133,23 @@ for(let start=0;start<words.length;){
  start=low;
  if(start<words.length)leaf.classList.add('cont');
 }
-if(!pieces.length)pieces.push('');""")
+if(!pieces.length)pieces.push('');
+}""")
 replace("leaf.querySelectorAll('.tp-photo,.tp-location').forEach(e=>e.hidden=part>0||!img);", """leaf.querySelectorAll('.tp-photo,.tp-location').forEach(e=>e.hidden=part>0||!img);
-if(part===0&&img){const photo=leaf.querySelector('.tp-art');photo.src=photo.dataset.src;}""")
+if(part===0&&img){const photo=leaf.querySelector('.tp-art');if(!photo.hasAttribute('src'))photo.src=photo.dataset.src;}""")
 replace("let extra=art?", "const previewPending=finishingLocation===page&&!s.items[page]?.code;let extra=previewPending?'':art?")
 replace("hideArrows(leaf,part>0||!img?6:(wide?3:4));",
-        "if(previewPending)leaf.querySelectorAll('.tp-prev,.tp-next').forEach(button=>button.disabled=true);hideArrows(leaf,part>0||!img?6:(wide?3:4));")
+        """leaf.querySelectorAll('.tp-prev,.tp-next').forEach(button=>{
+ if(previewPending)button.setAttribute('aria-disabled','true');else button.removeAttribute('aria-disabled');
+});
+const marker=leaf.querySelector('.tp-num');marker.removeAttribute('aria-live');
+if(previewPending){marker.setAttribute('aria-live','polite');marker.textContent='Сохраняю…';}
+hideArrows(leaf,part>0||!img?6:(wide?3:4));""")
+replace("function turnTemplate(dir){", "function turnTemplate(dir){if(!artifactMode&&finishingLocation===page&&!s.items[page]?.code)return;")
+replace("if(mode)leaf.style.backgroundImage=\"url(\"+NOARROWS[k+\"_\"+mode]+\")\";",
+        """const background=mode?NOARROWS[k+"_"+mode]:NEW_PAGES[k];
+if(!leaf.style.backgroundImage.includes(background))leaf.style.backgroundImage="url("+background+")";""")
+replace("leaf.style.backgroundImage='url('+NEW_PAGES[part>0||!img?6:(wide?3:4)]+')';", "")
 index.write_text(html, encoding="utf-8")
 sync_source = Path(__file__).with_name("sync.preview.js")
 if not sync_source.exists():
