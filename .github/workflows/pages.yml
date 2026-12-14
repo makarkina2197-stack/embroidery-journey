@@ -23,8 +23,8 @@ jobs:
         run: |
           unzip -q embroidery-journey-web.zip -d _site
           test -f _site/index.html
-          test -f _site/connection.js
           test -f _site/sync.js
+          cp connection.preview.js _site/connection.js
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site
