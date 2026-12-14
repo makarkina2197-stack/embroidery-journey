@@ -1,4 +1,5 @@
 """Optimize a staged copy of the v40 preview without modifying its source archive."""
+import hashlib
 import io
 import json
 import re
@@ -150,9 +151,13 @@ replace("if(mode)leaf.style.backgroundImage=\"url(\"+NOARROWS[k+\"_\"+mode]+\")\
         """const background=mode?NOARROWS[k+"_"+mode]:NEW_PAGES[k];
 if(!leaf.style.backgroundImage.includes(background))leaf.style.backgroundImage="url("+background+")";""")
 replace("leaf.style.backgroundImage='url('+NEW_PAGES[part>0||!img?6:(wide?3:4)]+')';", "")
-index.write_text(html, encoding="utf-8")
 sync_source = Path(__file__).with_name("sync.preview.js")
 if not sync_source.exists():
     sync_source = Path(__file__).parent / "web" / "sync.js"
-(site / "sync.js").write_bytes(sync_source.read_bytes())
+sync_content = sync_source.read_bytes()
+sync_name = "sync-" + hashlib.sha256(sync_content).hexdigest()[:16] + ".js"
+(site / "sync.js").write_bytes(sync_content)
+(site / sync_name).write_bytes(sync_content)
+replace('<script src="sync.js"></script>', f'<script src="{sync_name}"></script>')
+index.write_text(html, encoding="utf-8")
 print(f"Optimized {changed} WebP files: {before:,} -> {after:,} bytes")
