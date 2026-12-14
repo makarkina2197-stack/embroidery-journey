@@ -101,6 +101,7 @@ replace('class="tp-art" src="${img}"', 'class="tp-art" decoding="async" fetchpri
 start = html.index("let leaf=view.querySelector('.template-page'),box=leaf.querySelector('.tp-text');")
 end = html.index("if(extra){if(pieces.length>1)", start)
 replace(html[start:end], """let leaf=view.querySelector('.template-page'),box=leaf.querySelector('.tp-text');
+leaf.style.backgroundImage='none';
 pieces=[];const words=story.split(/(\\s+)/).filter(Boolean);
 function markup(t){return t.split('\\n').map(x=>'<p>'+x+'</p>').join('')}
 function fits(h){box.innerHTML=h;return box.scrollHeight<=box.clientHeight+1}
@@ -118,7 +119,7 @@ for(let start=0;start<words.length;){
  }
  pieces.push(chunk(low));
  start=low;
- leaf.classList.add('cont');
+ if(start<words.length)leaf.classList.add('cont');
 }
 if(!pieces.length)pieces.push('');""")
 replace("leaf.querySelectorAll('.tp-photo,.tp-location').forEach(e=>e.hidden=part>0||!img);", """leaf.querySelectorAll('.tp-photo,.tp-location').forEach(e=>e.hidden=part>0||!img);
