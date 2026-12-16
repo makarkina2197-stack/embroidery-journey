@@ -1,6 +1,8 @@
-name: Deploy journey preview
+name: Deploy embroidery journey
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
 permissions:
   contents: read
   pages: write
@@ -21,12 +23,19 @@ jobs:
           unzip -q embroidery-journey-web.zip -d _site
           test -f _site/index.html
           test -f _site/sync.js
-          cp connection.preview.js _site/connection.js
-      - name: Optimize preview images and rendering
+      - name: Optimize images and rendering
         run: |
           python3 -m venv "$RUNNER_TEMP/journey-venv"
           "$RUNNER_TEMP/journey-venv/bin/python" -m pip --disable-pip-version-check install --only-binary=:all: Pillow==13.0.0
           "$RUNNER_TEMP/journey-venv/bin/python" optimize_preview.py _site
+      - name: Configure production and bundle VK Bridge
+        env:
+          JOURNEY_ENDPOINT: https://script.google.com/macros/s/AKfycbxtAp4LYb0E3Y32Pr9xwCnuaXDkwxrKOuuZhQS1_zbEz5UaGIKN7E-7CAYLnaVaGxak/exec
+        run: |
+          bridge_archive="$RUNNER_TEMP/vk-bridge-3.1.0.tgz"
+          curl --fail --silent --show-error --retry 3 https://registry.npmjs.org/@vkontakte/vk-bridge/-/vk-bridge-3.1.0.tgz -o "$bridge_archive"
+          echo "735c23381a932247141ee4e8f0ccb835b3d00392cd91adccbb777f494d0ab457  $bridge_archive" | sha256sum --check
+          python3 build_release.py _site "$bridge_archive" "$JOURNEY_ENDPOINT"
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site
